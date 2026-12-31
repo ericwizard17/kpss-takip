@@ -1,0 +1,2 @@
+[functions.kpss-listings]
+verify_jwt = false

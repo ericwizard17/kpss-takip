@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="KPSS puanına uygun kamu ilanlarını keşfet ve başvurularını takip et.">
+<meta name="color-scheme" content="light dark"><title>KPSS Takip | Kariyer paneli</title>
+<link rel="stylesheet" href="style.css">
+<script>try{const t=localStorage.getItem('kpss-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark'}catch{}</script>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+<div class="sidebar-head">
+<div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span><div><b>KPSS<span>takip</span></b><small>Kariyer panelin</small></div></div>
+<button class="theme-button" id="themeButton" type="button" aria-label="Koyu temayı aç" title="Temayı değiştir">◐</button>
+</div>
+<nav aria-label="Ana menü">
+<div class="nav-heading">Çalışma alanı</div>
+<button data-view="live" class="nav active"><span class="ico" aria-hidden="true">◉</span><span>Güncel ilanlar</span></button>
+<button data-view="all" class="nav"><span class="ico" aria-hidden="true">▦</span><span>Takip panom</span><span class="nav-count" id="trackedCount">0</span></button>
+<button data-view="saved" class="nav"><span class="ico" aria-hidden="true">♡</span><span>Kaydedilenler</span><span id="savedCount" class="nav-count">0</span></button>
+<button data-view="applied" class="nav"><span class="ico" aria-hidden="true">✓</span><span>Başvurularım</span></button>
+<button data-view="types" class="nav"><span class="ico" aria-hidden="true">▤</span><span>Kadro rehberi</span></button>
+</nav>
+<div class="side-bottom">
+<div class="nav-heading">Resmî kaynaklar</div>
+<a href="https://www.osym.gov.tr/SinavGrubu/Menu/335" target="_blank" rel="noopener noreferrer"><span class="source-mark osym">Ö</span> ÖSYM</a>
+<a href="https://www.ilan.gov.tr/ilan/kategori/44/kamu-personel-alim-ve-sinavlari?currentPage=1" target="_blank" rel="noopener noreferrer"><span class="source-mark ilan">İ</span> İlan.gov.tr</a>
+<a href="https://kariyerkapisi.gov.tr/isealim" target="_blank" rel="noopener noreferrer"><span class="source-mark kariyer">K</span> Kariyer Kapısı</a>
+<div class="privacy"><span class="privacy-icon" aria-hidden="true">◈</span><div><b>Gizlilik odaklı</b><p>Puanların ve kayıtların yalnızca tarayıcında saklanır.</p></div></div>
+</div>
+</aside>
+<main>
+<header class="page-header">
+<div class="page-heading"><div class="breadcrumb">Kariyer paneli <span aria-hidden="true">/</span> <span id="breadcrumb">Güncel ilanlar</span></div><h1 id="pageTitle">Güncel ilanlar</h1><p id="pageSubtitle">Resmî kaynakları kontrol et, fırsatları incele ve uygun ilanları takibine ekle.</p></div>
+<div class="header-actions"><button class="secondary" id="profileButton">Puan ve tercihlerim</button><button class="primary" id="addBtn"><span aria-hidden="true">+</span> Yeni ilan</button></div>
+</header>
+<section class="profile" id="profilePanel">
+<div class="profile-head"><div><h2>Puan profilim</h2><p>Her eğitim düzeyi için ayrı puan gir.</p></div><span class="local-label"><span class="privacy-dot" aria-hidden="true"></span> Yerel kayıt</span></div>
+<div class="profile-grid">
+<label class="score-field"><span class="field-label">Ortaöğretim <span class="field-tag">P94</span></span><input id="highScore" inputmode="decimal" placeholder="0,00" maxlength="6" aria-label="Ortaöğretim KPSS P94 puanı"></label>
+<label class="score-field"><span class="field-label">Önlisans <span class="field-tag">P93</span></span><input id="assocScore" inputmode="decimal" placeholder="0,00" maxlength="6" aria-label="Önlisans KPSS P93 puanı"></label>
+<label>Eğitim düzeyi<select id="education"><option value="">Seçiniz</option><option value="high">Ortaöğretim mezunu</option><option value="assoc">Önlisans mezunu</option></select></label>
+<label>Şehir tercihi<input id="cityPref" placeholder="Tüm şehirler"></label>
+</div>
+<p id="scoreMessage" class="hint">Puan ve eğitim düzeyi, kişisel takip panelinde ön değerlendirme için kullanılır.</p>
+</section>
+<section class="stats-area" id="statsPanel" aria-label="Kişisel takip özeti">
+<div class="section-kicker"><h2>Takibim</h2><span>Kaydettiğin kişisel kayıtlar</span></div>
+<div class="stats">
+<div class="stat"><div class="stat-top"><span class="stat-icon blue" aria-hidden="true">▦</span><small>Takip edilen</small></div><strong id="total">0</strong><span class="stat-caption">Toplam kişisel ilan</span></div>
+<div class="stat"><div class="stat-top"><span class="stat-icon green" aria-hidden="true">✓</span><small>Puan / düzey uyumu</small></div><strong id="eligible">0</strong><span class="stat-caption">Ön değerlendirme</span></div>
+<div class="stat"><div class="stat-top"><span class="stat-icon amber" aria-hidden="true">◷</span><small>Yaklaşan son tarih</small></div><strong id="soon">0</strong><span class="stat-caption">7 gün içinde</span></div>
+<div class="stat"><div class="stat-top"><span class="stat-icon purple" aria-hidden="true">♡</span><small>Kaydedilenler</small></div><strong id="savedStat">0</strong><span class="stat-caption">Favori ilanlar</span></div>
+</div>
+</section>
+<section class="board live-board" id="liveBoard">
+<div class="board-title"><div><div class="title-with-pill"><h2>Resmî ilan akışı</h2><span id="liveCount" class="count-pill" aria-live="polite">0</span></div><p>Kaynaklar açılışta ve sayfa görünürken düzenli kontrol edilir.</p></div><button class="primary refresh" id="liveRefresh"><span class="refresh-icon" aria-hidden="true">↻</span> Yenile</button></div>
+<div class="live-summary" id="liveSummary" role="status">Resmî kaynaklara bağlanılıyor…</div>
+<div class="live-source-list" id="liveSources"></div>
+<div class="filter-bar live-controls">
+<label class="search-label"><span>İlan ara</span><div class="search"><span aria-hidden="true">⌕</span><input id="liveSearch" placeholder="Kurum veya ilan adı" aria-label="Güncel ilanlarda ara"></div></label>
+<label>Eğitim işareti<select id="liveLevel"><option value="all">Tüm duyurular</option><option value="high">Ortaöğretim / P94</option><option value="assoc">Önlisans / P93</option><option value="unknown">Düzeyi belirsiz</option></select></label>
+<label>Son başvuru<select id="livePeriod"><option value="current">Son tarihi geçmemiş / belirsiz</option><option value="all">Tüm tarihler</option><option value="open">Son tarihi geçmemiş</option><option value="unknown">Tarihi belirsiz</option><option value="expired">Süresi geçmiş</option></select></label>
+<label>Kaynak<select id="liveSource"><option value="all">Tüm kaynaklar</option><option value="osym">ÖSYM</option><option value="ilan">İlan.gov.tr</option></select></label>
+</div>
+<div class="live-info"><span aria-hidden="true">ⓘ</span><span>Eğitim işaretleri ön filtredir. Puan, bölüm, özel şartlar ve kesin son tarihi resmî ilandan doğrula.</span></div>
+<div id="liveList" class="list live-list"><div class="loading-grid" aria-label="Kaynaklar yükleniyor"><div class="loading-card"></div><div class="loading-card"></div></div></div>
+<div class="live-foot"><a href="https://www.osym.gov.tr/SinavGrubu/Menu/335" target="_blank" rel="noopener noreferrer">ÖSYM KPSS duyuruları</a><a href="https://www.ilan.gov.tr/ilan/kategori/44/kamu-personel-alim-ve-sinavlari?currentPage=1" target="_blank" rel="noopener noreferrer">Kamu personel ilanları</a><a href="https://kariyerkapisi.gov.tr/isealim" target="_blank" rel="noopener noreferrer">Kariyer Kapısı <small>(manuel)</small></a></div>
+</section>
+<section class="board hidden" id="board">
+<div class="board-title"><div><div class="title-with-pill"><h2 id="personalTitle">Takip panom</h2><span class="count-pill" id="personalCount">0</span></div><p id="countText">İlanları filtrele ve detaylarını görüntüle.</p></div><div class="backup-buttons"><button class="secondary" id="importBtn">İçe aktar</button><button class="secondary" id="exportBtn">Dışa aktar</button><input type="file" id="importFile" accept="application/json,.json" hidden></div></div>
+<div class="tabs" aria-label="Eğitim filtresi"><button data-level="all" class="tab active">Tümü</button><button data-level="high" class="tab">Ortaöğretim</button><button data-level="assoc" class="tab">Önlisans</button></div>
+<div class="filters filter-bar"><label class="search-label"><span>İlan ara</span><div class="search"><span aria-hidden="true">⌕</span><input id="search" placeholder="Kadro, kurum veya şehir" aria-label="Kişisel ilanlarda ara"></div></label><label>Kadro türü<select id="category"><option value="">Tüm kadrolar</option></select></label><label>Uygunluk<select id="fit"><option value="">Tüm uygunluklar</option><option value="fit">Puan / düzey uyumlu</option><option value="no">Uyumsuz</option><option value="unknown">Bilgi eksik</option></select></label><label>Durum<select id="statusFilter"><option value="">Tüm durumlar</option><option>Takipte</option><option>Hazırlanıyor</option><option>Başvuruldu</option><option>Sonuçlandı</option></select></label><label>Sırala<select id="sort"><option value="deadline">Son başvuru</option><option value="newest">Son güncellenen</option><option value="score">En düşük puan</option></select></label></div>
+<div class="notice" id="demoNotice"><b>Örnek kayıtlar:</b> Başlangıç verileri temsilîdir ve güncel ilan değildir. Gerçek kaynaklardan ilan ekleyebilir veya örneği silebilirsin.</div>
+<div id="list" class="list personal-list"></div>
+</section>
+<section id="typePanel" class="board hidden"><div class="board-title"><div><h2>Kadro türleri</h2><p>İlanlarda araştırabileceğin kadro örnekleri; kesin şartlar her ilanda değişir.</p></div></div><div id="typesList" class="types-grid"></div></section>
+<footer>KPSS Takip · Atama garantisi vermez. Başvuru koşullarını ve tarihleri resmî ilandan doğrula.</footer>
+</main></div>
+<dialog id="editor"><form id="editForm"><div class="dialog-head"><div><h2 id="editTitle">Yeni ilan ekle</h2><p>Resmî ilandaki bilgileri gir.</p></div><button type="button" class="close" data-close="editor" aria-label="Kapat">×</button></div><div class="form-grid"><label>Kadro adı *<input name="title" required placeholder="Örn. Büro personeli"></label><label>Kurum *<input name="org" required placeholder="Kurum adı"></label><label>Eğitim düzeyi<select name="level"><option value="high">Ortaöğretim</option><option value="assoc">Önlisans</option></select></label><label>Kadro türü<select name="category"></select></label><label>Şehir<input name="city" placeholder="Örn. Konya"></label><label>Asgari KPSS puanı<input name="min" type="number" min="0" max="100" step="0.01" placeholder="Bilinmiyorsa boş"></label><label>Son başvuru tarihi<input name="deadline" type="date"></label><label>Durum<select name="status"><option>Takipte</option><option>Hazırlanıyor</option><option>Başvuruldu</option><option>Sonuçlandı</option></select></label><label class="wide">Resmî ilan bağlantısı<input name="url" type="url" placeholder="https://..."></label><label class="wide">Şartlar (her satıra bir şart)<textarea name="requirements" rows="4" placeholder="Mezuniyet şartı&#10;Sertifika şartı&#10;Nitelik kodu"></textarea></label><label class="wide">Notlar<textarea name="notes" rows="2" placeholder="İlanda değişen bilgiler, evraklar..."></textarea></label><label class="wide check"><input type="checkbox" name="demo"> Örnek / doğrulanmamış kayıt (gerçek ilan değil)</label></div><div class="dialog-actions"><button type="button" class="secondary" data-close="editor">Vazgeç</button><button class="primary" type="submit">Kaydet</button></div></form></dialog>
+<dialog id="details"><div id="detailBody"></div></dialog>
+<div id="toast" role="status"></div>
+<script src="app.js"></script><script src="config.js"></script><script src="live.js"></script><script src="ui.js"></script>
+</body>
+</html>
