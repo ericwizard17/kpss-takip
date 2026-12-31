@@ -32,14 +32,14 @@ async function rest(query: string, init: RequestInit = {}) {
  return res.json();
 }
 function staleFallback() {
- return { ...SNAPSHOT, fetchedAt:new Date().toISOString(), sources:SNAPSHOT.sources.map(s=>({...s,status:"error",previousAt:SNAPSHOT.fetchedAt})) };
+ return { ...SNAPSHOT, fetchedAt:new Date().toISOString(), sources:SNAPSHOT.sources.map(s=>({...s,status:"error",previousAt:SNAPSHOT.items.some(i=>i.source===s.id)?SNAPSHOT.fetchedAt:null})) };
 }
 function mergeFresh(fresh: any, cached: any) {
  const items = [...fresh.items];
  for(const source of fresh.sources) {
    if(source.status==="error") {
      const old = cached.sources.find((s:any)=>s.id===source.id);
-     source.previousAt=old?.updatedAt||old?.previousAt||(cached.snapshot?cached.fetchedAt:null);
+     source.previousAt=old?.updatedAt||old?.previousAt||(cached.snapshot&&cached.items.some((x:any)=>x.source===source.id)?cached.fetchedAt:null);
      items.push(...cached.items.filter((x:any)=>x.source===source.id));
    }
  }

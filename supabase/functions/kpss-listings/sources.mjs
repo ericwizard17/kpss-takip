@@ -1,6 +1,7 @@
 const SOURCES = [
  {id:'osym',name:'ÖSYM',url:'https://www.osym.gov.tr/SinavGrubu/Menu/335'},
- {id:'ilan',name:'İlan.gov.tr',url:'https://www.ilan.gov.tr/ilan/kategori/44/kamu-personel-alim-ve-sinavlari?currentPage=1'}
+ {id:'ilan',name:'İlan.gov.tr',url:'https://www.ilan.gov.tr/ilan/kategori/44/kamu-personel-alim-ve-sinavlari?currentPage=1'},
+ {id:'kariyer',name:'Kariyer Kapısı',url:'https://kariyerkapisi.gov.tr/RSS'}
 ];
 const SNAPSHOT = {
  fetchedAt:'2026-12-31T23:43:04+03:00',snapshot:true,
@@ -14,7 +15,7 @@ const text = html=>decode(String(html).replace(/<script\b[^>]*>[\s\S]*?<\/script
 const norm = t=>t.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/ı/g,'i');
 function allowedUrl(input,source) {
  try {const u=new URL(input,source.url);if(u.protocol!=='https:')return null;
- const hosts=source.id==='osym'?['www.osym.gov.tr','osym.gov.tr']:['www.ilan.gov.tr','ilan.gov.tr'];if(!hosts.includes(u.hostname))return null;
+ const hosts=source.id==='osym'?['www.osym.gov.tr','osym.gov.tr']:source.id==='ilan'?['www.ilan.gov.tr','ilan.gov.tr']:source.id==='kariyer'?['kariyerkapisi.gov.tr']:[];if(!hosts.includes(u.hostname)||u.username||u.password||u.port)return null;
  u.hash='';return u.href;
  } catch { return null; }
 }
@@ -60,7 +61,7 @@ async function fetchHtml(url,source,fetcher=fetch) {
  let next=allowedUrl(url,source);if(!next)throw Error('Kaynak alan adı desteklenmiyor');
  const signal=AbortSignal.timeout(10000);
  for(let step=0;step<3;step++){
-  const res=await fetcher(next,{headers:{accept:'text/html,application/xhtml+xml','accept-language':'tr-TR,tr;q=0.9'},redirect:'manual',signal});
+  const res=await fetcher(next,{headers:{accept:source.id==='kariyer'?'application/rss+xml,application/xml,text/xml':'text/html,application/xhtml+xml','accept-language':'tr-TR,tr;q=0.9'},redirect:'manual',signal});
   if(res.status>=300&&res.status<400){
    const loc=res.headers.get('location');next=loc?allowedUrl(new URL(loc,next).href,source):null;
    if(!next)throw Error('Desteklenmeyen yönlendirme');continue;
@@ -69,6 +70,42 @@ async function fetchHtml(url,source,fetcher=fetch) {
   const h=await res.text();if(h.length>5_000_000)throw Error('Kaynak yanıtı çok büyük');return h;
  }
  throw Error('Çok fazla yönlendirme');
+}
+// Official RSS is explicitly offered for publishing public listings. Use its fields,
+// not the authenticated application endpoints; publication date is NOT a deadline.
+function rssField(xml,name){
+ const raw=xml.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${name}\\s*>`,'i'))?.[1]||'';
+ return text(raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1'));
+}
+function kariyerLogo(url,source){
+ const safe=allowedUrl(url,source);if(!safe)return '';
+ const p=new URL(safe);return /^\/ups\/[0-9a-f-]+\.(?:png|jpg|jpeg|webp)$/i.test(p.pathname)&&!p.search?safe:'';
+}
+function kariyerRss(xml,source=SOURCES[2]){
+ if(!/<rss\b/i.test(xml)||!/<channel\b/i.test(xml)||!/<\/rss\s*>/i.test(xml))throw Error('RSS biçimi doğrulanamadı');
+ const matches=[...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item\s*>/gi)];
+ if(/<item\b/i.test(xml)&&!matches.length)throw Error('RSS kayıtları eksik');
+ const found=new Map();let valid=0;
+ for(const [,block] of matches){
+  const fullTitle=rssField(block,'title'),category=rssField(block,'category'),url=allowedUrl(rssField(block,'link'),source);
+  if(!fullTitle||!url||fullTitle.length>500||!category)continue;
+  const link=new URL(url),guid=link.searchParams.get('i');
+  if(!/^\/IlanDetay$/i.test(link.pathname)||!guid||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(guid))continue;
+  valid++;
+  // Scope is public staff/worker recruitment. Exclude document submission, A-group,
+  // study abroad and central placements already accounted for at ÖSYM.
+  if(!/b grubu memur|sozlesmeli personel|isci ilanlari|surekli isci/.test(norm(category)))continue;
+  const [org,...parts]=fullTitle.split(/\s+-\s+/);const title=parts.length?parts.join(' - '):fullTitle;
+  const n=norm(fullTitle+' '+rssField(block,'description')),levels=[];
+  if(/\bp\s*94\b|\bkpssp\s*94\b|ortaogretim\s+mezun|ortaogretim\s+duzey/.test(n))levels.push('high');
+  if(/\bp\s*93\b|\bkpssp\s*93\b|on\s*lisans\s+mezun|on\s*lisans\s+duzey/.test(n))levels.push('assoc');
+  const published=new Date(rssField(block,'pubDate'));
+  const img=block.match(/<enclosure\b[^>]*?\burl\s*=\s*["']([^"']+)["']/i)?.[1];
+  const id='kariyer-'+guid.toLowerCase();
+  if(!found.has(id))found.set(id,{id,source:source.id,url:'https://kariyerkapisi.gov.tr/IlanDetay?i='+guid.toLowerCase(),title,org:parts.length?org:'Kariyer Kapısı',kind:category,levels,deadline:explicitDeadline(rssField(block,'description')),kpssMentioned:/\bkpss\b|\bkpssp\s*9[34]\b|\bp\s*9[34]\b/.test(n),detailChecked:false,publishedAt:Number.isNaN(published.valueOf())?'':published.toISOString(),logo:kariyerLogo(img,source)});
+ }
+ if(matches.length&&!valid)throw Error('RSS kayıtları tanınmadı');
+ return [...found.values()].sort((a,b)=>(b.publishedAt||'').localeCompare(a.publishedAt||'')).slice(0,100);
 }
 function guideLink(html,source) {
  if(source.id!=="osym")return null;
@@ -81,7 +118,9 @@ function guideLink(html,source) {
 }
 async function scanSource(source,fetcher=fetch){
  try{
- const html=await fetchHtml(source.url,source,fetcher);const rows=anchorList(html,source);
+ const html=await fetchHtml(source.url,source,fetcher);
+ if(source.id==='kariyer')return {...source,status:'ok',updatedAt:new Date().toISOString(),items:kariyerRss(html,source)};
+ const rows=anchorList(html,source);
  if(!rows.length)throw Error('İlan bağlantıları okunamadı; kaynak sayfa yapısı değişmiş olabilir.');
  const items=[];
  for(let i=0;i<rows.length;i+=3){
@@ -94,4 +133,4 @@ async function scanAll(fetcher=fetch){
  const scans=await Promise.all(SOURCES.map(s=>scanSource(s,fetcher)));
  return {fetchedAt:new Date().toISOString(),snapshot:false,items:scans.flatMap(s=>s.items),sources:scans.map(({items,...s})=>s)};
 }
-export {SOURCES,SNAPSHOT,anchorList,makeItem,explicitDeadline,scanAll,allowedUrl};
+export {SOURCES,SNAPSHOT,anchorList,makeItem,explicitDeadline,scanAll,allowedUrl,kariyerRss};

@@ -12,7 +12,7 @@ function makeNode(id=''){
   classList:{toggle(c,b){if(b??!cls.has(c))cls.add(c);else cls.delete(c)},contains:c=>cls.has(c),add:c=>cls.add(c),remove:c=>cls.delete(c)},
   setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},addEventListener(k,fn){this.handlers[k]=fn},add(x){this.children.push(x)},focus(){},scrollIntoView(){},click(){this.onclick?.()},showModal(){this.open=true},close(){this.open=false}};
 }
-function mock(){
+function mock(payload=SNAPSHOT){
  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length,'HTML IDs are unique');
  const nodes=Object.fromEntries(ids.map(id=>[id,makeNode(id)]));
  nodes.editForm.elements={category:makeNode('edit-category')};
@@ -22,7 +22,7 @@ function mock(){
  nodes.sort.value='deadline';
  const doc={documentElement:makeNode(),hidden:false,getElementById:id=>nodes[id]||null,querySelectorAll:s=>s==='.nav'?nav:s==='.tab'?tabs:[],addEventListener(){}};
  const data=new Map();
- const ctx=vm.createContext({document:doc,window:{scrollTo(){}},localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},Option:function(t,v){this.text=t;this.value=v},setTimeout:()=>1,clearTimeout(){},setInterval(){},fetch:async()=>({ok:true,json:async()=>({ ...SNAPSHOT,sources:SNAPSHOT.sources.map(s=>({...s,status:'ok',updatedAt:SNAPSHOT.fetchedAt})) })}),AbortSignal,URL,console});
+ const ctx=vm.createContext({document:doc,window:{scrollTo(){}},localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},Option:function(t,v){this.text=t;this.value=v},setTimeout:()=>1,clearTimeout(){},setInterval(){},fetch:async()=>({ok:true,json:async()=>({ ...payload,sources:payload.sources.map(s=>({...s,status:'ok',updatedAt:payload.fetchedAt})) })}),AbortSignal,URL,console});
  vm.runInContext(js('app.js'),ctx);vm.runInContext(js('live.js'),ctx);vm.runInContext(js('ui.js'),ctx);
  return {ctx,doc,nodes,nav,tabs,data};
 }
@@ -51,4 +51,12 @@ test('personal navigation, profile access, and dark theme work',()=>{
 });
 test('all external script and CSS entrypoints exist in package',()=>{
  for(const m of html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g))assert.ok(fs.existsSync(new URL(m[1],root)),m[1])
+});
+test('Kariyer RSS cards label unknown conditions and page the list without losing filters',async()=>{
+ const items=Array.from({length:15},(_,i)=>({id:'kariyer-'+i,source:'kariyer',title:'Kurum ilanı '+i,org:'Kurum',kind:'B Grubu Memur',levels:[],deadline:'',publishedAt:'2026-12-31T10:00:00.000Z',kpssMentioned:false,url:'https://kariyerkapisi.gov.tr/isealim'}));
+ const {nodes}=mock({...SNAPSHOT,items:[...SNAPSHOT.items,...items]});await new Promise(r=>setImmediate(r));
+ nodes.liveSource.value='kariyer';nodes.liveSource.onchange();assert.equal(nodes.liveCount.textContent,15);
+ assert.match(nodes.liveList.innerHTML,/Kamu İşe Alım İlanları/);assert.match(nodes.liveList.innerHTML,/Son Başvuru Tarihi: Resmî ilandan doğrula/);assert.equal((nodes.liveList.innerHTML.match(/<article/g)||[]).length,12);
+ nodes.liveMore.onclick();assert.equal((nodes.liveList.innerHTML.match(/<article/g)||[]).length,15);assert.equal(nodes.liveMore.classList.contains('hidden'),true);
+ nodes.liveLevel.value='high';nodes.liveLevel.onchange();assert.equal(nodes.liveCount.textContent,0);
 });

@@ -1,6 +1,6 @@
 'use strict';
-let liveData=null,liveBusy=false,liveLastRequest=0;
-const sourceNames={osym:'ÖSYM',ilan:'İlan.gov.tr'};
+let liveData=null,liveBusy=false,liveLastRequest=0,liveLimit=12;
+const sourceNames={osym:'ÖSYM',ilan:'İlan.gov.tr',kariyer:'Kariyer Kapısı'};
 const stamp=d=>d?new Date(d).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'}):'bilinmiyor';
 const liveStore='kpss-live-last-v1';
 try{const last=JSON.parse(localStorage.getItem(liveStore)||'null');if(last&&Array.isArray(last.items)&&Array.isArray(last.sources))liveData=last}catch{}
@@ -10,15 +10,23 @@ function liveRender(){
  const ok=liveData.sources.filter(s=>s.status==='ok').length;
  $('liveSummary').textContent=liveBusy?'Kaynaklar yeniden kontrol ediliyor…':ok===liveData.sources.length?'Son sorgu: '+stamp(liveData.fetchedAt)+' • '+all.length+' kaynak duyurusu':ok>0?'Bazı kaynaklar yenilendi. Erişilemeyen kaynaklarda önceki kayıtlar gösteriliyor. Son deneme: '+stamp(liveData.fetchedAt):'Kaynaklara canlı erişilemedi. Önceki veya başlangıç kayıtları gösteriliyor; güncel oldukları doğrulanmadı.';
  $('liveSummary').classList.toggle('error',ok!==liveData.sources.length&&!liveBusy);
- $('liveSources').innerHTML=liveData.sources.map(s=>'<span class="source-state '+(s.status==='ok'?'ok':'error')+'">'+esc(s.name)+' · '+(s.status==='ok'?'Kontrol: '+esc(stamp(s.updatedAt)):'Son doğrulanmış veri: '+esc(stamp(s.previousAt||s.updatedAt)))+'</span>').join('');
+ $('liveSources').innerHTML=liveData.sources.map(s=>'<span class="source-state '+(s.status==='ok'?'ok':'error')+'">'+esc(s.name)+' · '+(s.status==='ok'?'Kontrol: '+esc(stamp(s.updatedAt)):(s.previousAt||s.updatedAt?'Son doğrulanmış veri: '+esc(stamp(s.previousAt||s.updatedAt)):'Canlı veri alınamadı'))+'</span>').join('');
  const l=$('liveLevel').value,period=$('livePeriod').value,sourceFilter=$('liveSource').value,query=normalize($('liveSearch').value);
- let items=all.filter(j=>(sourceFilter==='all'||j.source===sourceFilter)&&normalize([j.title,j.org,sourceNames[j.source]].join(' ')).includes(query)&&(l==='all'||l==='unknown'&&!j.levels.length||j.levels.includes(l))&&(period==='all'||period==='current'&&(!j.deadline||daysLeft(j.deadline)>=0)||period==='unknown'&&!j.deadline||period==='open'&&j.deadline&&daysLeft(j.deadline)>=0||period==='expired'&&j.deadline&&daysLeft(j.deadline)<0));
- $('liveCount').textContent=items.length; $('liveList').innerHTML=items.length?items.map(j=>{
+ let items=all.filter(j=>(sourceFilter==='all'||j.source===sourceFilter)&&normalize([j.title,j.org,j.kind,sourceNames[j.source]].join(' ')).includes(query)&&(l==='all'||l==='unknown'&&!j.levels.length||j.levels.includes(l))&&(period==='all'||period==='current'&&(!j.deadline||daysLeft(j.deadline)>=0)||period==='unknown'&&!j.deadline||period==='open'&&j.deadline&&daysLeft(j.deadline)>=0||period==='expired'&&j.deadline&&daysLeft(j.deadline)<0));
+ // Keep confirmed KPSS sources first, then the official RSS group, newest first.
+ items.sort((a,b)=>Number(a.source==='kariyer')-Number(b.source==='kariyer')||(a.source==='kariyer'&&b.source==='kariyer'?(b.publishedAt||'').localeCompare(a.publishedAt||''):0));
+ $('liveCount').textContent=items.length;let kariyerHeader=false; $('liveList').innerHTML=items.length?items.slice(0,liveLimit).map(j=>{
  const source=sourceMap[j.source],known=j.levels.map(l=>levels[l]).join(' / ');
  const isTracked=state.jobs.some(x=>x.url===j.url&&!x.demo);
  let timeLabel=j.deadline?dateText(j.deadline)+' · '+deadlineText(j):'Tarih doğrulanmadı';
- return '<article class="live-card"><div><p>'+esc(sourceNames[j.source]||'Resmî kaynak')+' · '+esc(j.kind)+'</p><h3>'+esc(j.title)+'</h3><div class="job-tags">'+(source?.status!=='ok'?'<span class="pill demo">Önceki kayıt</span>':'')+'<span class="pill '+(known?'fit':'unknown')+'">'+esc(known?known+' işareti':'Eğitim düzeyi belirsiz')+'</span><span class="pill">'+esc(timeLabel)+'</span>'+(j.kpssMentioned?'':'<span class="pill unknown">KPSS şartı doğrulanmadı</span>')+(isTracked?'<span class="pill local">Takip listende</span>':'')+'</div></div><div class="live-card-actions"><a href="'+esc(safeUrl(j.url))+'" target="_blank" rel="noopener noreferrer">Resmî ilanı aç</a><button class="view-btn" data-live-add="'+esc(j.id)+'">'+(isTracked?'İncele':'Takibe al')+'</button></div></article>'
+ const isKariyer=j.source==='kariyer';let header='';
+ if(isKariyer&&!kariyerHeader){kariyerHeader=true;header='<div class="kariyer-feed-head"><img src="https://kariyerkapisi.gov.tr/img/logo-kariyerkapisi.png" alt="Kariyer Kapısı" referrerpolicy="no-referrer" loading="lazy"><div><h3>Kamu İşe Alım İlanları</h3><p>Resmî RSS · Eğitim, KPSS ve son başvuru şartını ilan detayında kontrol et.</p></div></div>'}
+ const title=isKariyer&&j.title.length>100?j.title.slice(0,97)+'…':j.title;
+ const logo=isKariyer&&/^https:\/\/kariyerkapisi\.gov\.tr\/UPS\/[0-9a-f-]+\.(png|jpe?g|webp)$/i.test(j.logo||'')?'<img src="'+esc(j.logo)+'" alt="" referrerpolicy="no-referrer" loading="lazy">':'';
+ const organization=isKariyer?'<div class="kariyer-org">'+logo+'<strong>'+esc(j.org)+'</strong></div>':'';
+ return header+'<article class="live-card'+(isKariyer?' kariyer-card':'')+'"><div><p>'+esc(sourceNames[j.source]||'Resmî kaynak')+' · '+esc(j.kind)+'</p>'+organization+'<h3 title="'+esc(j.title)+'">'+esc(title)+'</h3>'+(isKariyer?'<p class="rss-deadline">Son Başvuru Tarihi: '+esc(j.deadline?dateText(j.deadline):'Resmî ilandan doğrula')+'</p>':'')+'<div class="job-tags">'+(source?.status!=='ok'?'<span class="pill demo">Önceki kayıt</span>':'')+'<span class="pill '+(known?'fit':'unknown')+'">'+esc(known?known+' işareti':'Eğitim düzeyi belirsiz')+'</span>'+(!isKariyer?'<span class="pill">'+esc(timeLabel)+'</span>':'')+(j.kpssMentioned?'':'<span class="pill unknown">KPSS şartı doğrulanmadı</span>')+(isTracked?'<span class="pill local">Takip listende</span>':'')+'</div></div><div class="live-card-actions"><a href="'+esc(safeUrl(j.url))+'" target="_blank" rel="noopener noreferrer">Resmî ilanı aç</a><button class="view-btn" data-live-add="'+esc(j.id)+'">'+(isTracked?'İncele':'Takibe al')+'</button></div></article>'
  }).join(''):'<div class="empty"><b>Bu filtrede kaynak kaydı yok.</b><p>Başka bir filtre seçebilir veya doğrudan resmî kaynağı açabilirsin.</p></div>';
+ $('liveMore').classList.toggle('hidden',items.length<=liveLimit);$('liveMore').textContent='Daha fazla ilan göster ('+Math.max(0,items.length-liveLimit)+' kaldı)';
 }
 async function liveRefresh(){
  if(liveBusy)return;
@@ -41,7 +49,9 @@ async function liveRefresh(){
  }finally{liveBusy=false;$('liveRefresh').disabled=false;$('liveRefresh').innerHTML='<span class="refresh-icon" aria-hidden="true">↻</span> Yenile';liveRender()}
 }
 $('liveRefresh').onclick=liveRefresh;
-$('liveLevel').onchange=liveRender;$('livePeriod').onchange=liveRender;$('liveSource').onchange=liveRender;$('liveSearch').oninput=liveRender;
+function liveFilter(){liveLimit=12;liveRender()}
+$('liveLevel').onchange=liveFilter;$('livePeriod').onchange=liveFilter;$('liveSource').onchange=liveFilter;$('liveSearch').oninput=liveFilter;
+$('liveMore').onclick=()=>{liveLimit+=12;liveRender()};
 $('liveList').addEventListener('click',e=>{
  const b=e.target.closest('[data-live-add]');if(!b||!liveData)return;
  const j=liveData.items.find(x=>x.id===b.dataset.liveAdd);if(!j)return;
