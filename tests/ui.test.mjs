@@ -18,12 +18,13 @@ function mock(payload=SNAPSHOT){
  nodes.editForm.elements={category:makeNode('edit-category')};
  const nav=[...html.matchAll(/<button data-view="([^"]+)"/g)].map(m=>({...makeNode(),dataset:{view:m[1]}}));
  const tabs=[...html.matchAll(/<button data-level="([^"]+)"/g)].map(m=>({...makeNode(),dataset:{level:m[1]}}));
- for(const id of ['liveLevel','livePeriod','liveSource'])nodes[id].value='all';
+ for(const id of ['liveLevel','livePeriod','liveSource','liveFit'])nodes[id].value='all';
+ nodes.liveSort.value='match';
  nodes.sort.value='deadline';
  const doc={documentElement:makeNode(),hidden:false,getElementById:id=>nodes[id]||null,querySelectorAll:s=>s==='.nav'?nav:s==='.tab'?tabs:[],addEventListener(){}};
  const data=new Map();
  const ctx=vm.createContext({document:doc,window:{scrollTo(){}},localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},Option:function(t,v){this.text=t;this.value=v},setTimeout:()=>1,clearTimeout(){},setInterval(){},fetch:async()=>({ok:true,json:async()=>({ ...payload,sources:payload.sources.map(s=>({...s,status:'ok',updatedAt:payload.fetchedAt})) })}),AbortSignal,URL,console});
- vm.runInContext(js('app.js'),ctx);vm.runInContext(js('live.js'),ctx);vm.runInContext(js('ui.js'),ctx);
+ vm.runInContext(js('eligibility.js'),ctx);vm.runInContext(js('app.js'),ctx);vm.runInContext(js('live.js'),ctx);vm.runInContext(js('ui.js'),ctx);
  return {ctx,doc,nodes,nav,tabs,data};
 }
 test('initial view opens live tab and examples do not inflate real-record stats',async()=>{
@@ -50,7 +51,7 @@ test('personal navigation, profile access, and dark theme work',()=>{
  nodes.themeButton.onclick();assert.equal(doc.documentElement.dataset.theme,'dark');assert.equal(data.get('kpss-theme'),'dark')
 });
 test('all external script and CSS entrypoints exist in package',()=>{
- for(const m of html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g))assert.ok(fs.existsSync(new URL(m[1],root)),m[1])
+ for(const m of html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))(?:\?[^"]*)?"/g))assert.ok(fs.existsSync(new URL(m[1],root)),m[1])
 });
 test('Kariyer RSS cards label unknown conditions and page the list without losing filters',async()=>{
  const items=Array.from({length:15},(_,i)=>({id:'kariyer-'+i,source:'kariyer',title:'Kurum ilanı '+i,org:'Kurum',kind:'B Grubu Memur',levels:[],deadline:'',publishedAt:'2026-12-31T10:00:00.000Z',kpssMentioned:false,url:'https://kariyerkapisi.gov.tr/isealim'}));
@@ -59,4 +60,15 @@ test('Kariyer RSS cards label unknown conditions and page the list without losin
  assert.match(nodes.liveList.innerHTML,/Kamu İşe Alım İlanları/);assert.match(nodes.liveList.innerHTML,/Son Başvuru Tarihi: Resmî ilandan doğrula/);assert.equal((nodes.liveList.innerHTML.match(/<article/g)||[]).length,12);
  nodes.liveMore.onclick();assert.equal((nodes.liveList.innerHTML.match(/<article/g)||[]).length,15);assert.equal(nodes.liveMore.classList.contains('hidden'),true);
  nodes.liveLevel.value='high';nodes.liveLevel.onchange();assert.equal(nodes.liveCount.textContent,0);
+});
+
+test('live profile and suitability filters recompute without hard eligibility claims',async()=>{
+ const item={id:'test-fit',source:'osym',title:'Örnek kaynak duyurusu',org:'ÖSYM',kind:'Tercih',levels:['high'],deadline:'2099-12-31',minHints:{high:60},guideDocs:{high:'https://dokuman.osym.gov.tr/web/test/t1.pdf'},url:'https://www.osym.gov.tr/duyuru'};
+ const {nodes}=mock({...SNAPSHOT,items:[item]});await new Promise(r=>setImmediate(r));
+ assert.equal(nodes.matchUnknown.textContent,1);
+ nodes.education.value='high';nodes.education.handlers.input();nodes.highScore.value='68.40';nodes.highScore.handlers.input();
+ assert.equal(nodes.matchReview.textContent,1);assert.equal(nodes.matchFit.textContent,0);
+ assert.match(nodes.liveList.innerHTML,/P94 kadro tablosu/);assert.match(nodes.liveList.innerHTML,/Uygunluk ayrıntıları/);
+ nodes.liveFit.value='fit';nodes.liveFit.onchange();assert.equal(nodes.liveCount.textContent,0);
+ nodes.liveFit.value='review';nodes.liveFit.onchange();assert.equal(nodes.liveCount.textContent,1);
 });

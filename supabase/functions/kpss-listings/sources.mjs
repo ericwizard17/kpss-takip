@@ -48,14 +48,42 @@ function explicitDeadline(t){
  for(const m of n.matchAll(/\b(?:basvurular|basvuru|tercihler|tercih)[^.!?]{0,100}?(\d{1,2})[./](\d{1,2})[./](20\d{2})\s*[-–—]\s*(\d{1,2})[./](\d{1,2})[./](20\d{2})\s+tarihleri\s+arasinda/g)){const d=dateISO(m[6],m[5],m[4]);if(d)matches.push(d)}
  const unique=[...new Set(matches)];return unique.length===1?unique[0]:'';
 }
+// A quoted score threshold can belong to another position in a multi-role notice.
+// Store only a single unambiguous numeric mention per score type, as a hint.
+function scoreHints(t){
+ const n=norm(t),out={};
+ for(const [level,type] of [['high','94'],['assoc','93']]){
+  const re=new RegExp(`\\b(?:kpss\\s*p|p)\\s*${type}\\s*(?:puan\\s*turu(?:nden|nde)?|puanindan|puani)?\\s*(?:['’]?ten|['’]?dan)?\\s*(?:en az|asgari)\\s*(\\d{1,3}(?:[,.]\\d{1,2})?)\\s*puan`,'g');
+  const hits=[...new Set([...n.matchAll(re)].map(m=>Number(m[1].replace(',','.'))).filter(x=>x>=0&&x<=100))];
+  if(hits.length===1)out[level]=hits[0];
+ }
+ return out;
+}
+function officialGuideDocs(html,base){
+ const docs={};
+ for(const m of html.matchAll(/<a\b([^>]*?)>([\s\S]*?)<\/a\s*>/gi)){
+  const h=m[1].match(/\bhref\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);if(!h)continue;
+  let u;try{u=new URL(decode(h[1]||h[2]||h[3]),base)}catch{continue}
+  if(u.protocol!=='https:'||u.hostname!=='dokuman.osym.gov.tr'||u.username||u.password||u.port||!/^\/web\/[^?#]+\.pdf$/i.test(u.pathname))continue;
+  const label=norm(text(m[2]));let key='';
+  if(/tablo\s*[-–]?\s*1\b/.test(label)&&/ortaogretim/.test(label))key='high';
+  else if(/tablo\s*[-–]?\s*2\b/.test(label)&&/on\s*lisans/.test(label))key='assoc';
+  else if(/genel bilgiler/.test(label))key='general';
+  else if(/aranan nitelikler|nitelik kodlari/.test(label))key='qualifications';
+  if(key&&!docs[key])docs[key]=u.href;
+ }
+ return docs;
+}
 function makeItem(row,source,html='',guideHtml=''){
  const t=text(html),n=norm(row.title+' '+t+' '+text(guideHtml));const levels=[];
  if(/\bp\s*94\b|\bkpssp\s*94\b|ortaogretim\s+mezun|ortaogretim\s+duzey/.test(n))levels.push('high');
  if(/\bp\s*93\b|\bkpssp\s*93\b|on\s*lisans\s+mezun|on\s*lisans\s+duzey/.test(n))levels.push('assoc');
  const isKPSS=/\bkpss\b|\bkpssp\s*9[34]\b|\bp\s*9[34]\b/.test(n);
 
+ const guideDocs=source.id==='osym'?officialGuideDocs(guideHtml+' '+html,row.url):{};
+ for(const l of ['high','assoc'])if(guideDocs[l]&&!levels.includes(l))levels.push(l);
  let id=source.id==='ilan'?'ilan-'+new URL(row.url).pathname.split('/')[2]:row.url;
- return {id,title:row.title,source:source.id,url:row.url,org:source.id==='osym'?'ÖSYM':'İlan.gov.tr — kurum ilanı',levels,deadline:html?explicitDeadline(t):'',kind:source.id==='osym'?'Merkezî yerleştirme':'Kurum ilanı',detailChecked:html.length>0,kpssMentioned:isKPSS};
+ return {id,title:row.title,source:source.id,url:row.url,org:source.id==='osym'?'ÖSYM':'İlan.gov.tr — kurum ilanı',levels,deadline:html?explicitDeadline(t):'',kind:source.id==='osym'?'Merkezî yerleştirme':'Kurum ilanı',detailChecked:html.length>0,kpssMentioned:isKPSS,guideDocs,minHints:scoreHints(t)};
 }
 async function fetchHtml(url,source,fetcher=fetch) {
  let next=allowedUrl(url,source);if(!next)throw Error('Kaynak alan adı desteklenmiyor');
@@ -102,7 +130,7 @@ function kariyerRss(xml,source=SOURCES[2]){
   const published=new Date(rssField(block,'pubDate'));
   const img=block.match(/<enclosure\b[^>]*?\burl\s*=\s*["']([^"']+)["']/i)?.[1];
   const id='kariyer-'+guid.toLowerCase();
-  if(!found.has(id))found.set(id,{id,source:source.id,url:'https://kariyerkapisi.gov.tr/IlanDetay?i='+guid.toLowerCase(),title,org:parts.length?org:'Kariyer Kapısı',kind:category,levels,deadline:explicitDeadline(rssField(block,'description')),kpssMentioned:/\bkpss\b|\bkpssp\s*9[34]\b|\bp\s*9[34]\b/.test(n),detailChecked:false,publishedAt:Number.isNaN(published.valueOf())?'':published.toISOString(),logo:kariyerLogo(img,source)});
+  if(!found.has(id))found.set(id,{id,source:source.id,url:'https://kariyerkapisi.gov.tr/IlanDetay?i='+guid.toLowerCase(),title,org:parts.length?org:'Kariyer Kapısı',kind:category,levels,deadline:explicitDeadline(rssField(block,'description')),kpssMentioned:/\bkpss\b|\bkpssp\s*9[34]\b|\bp\s*9[34]\b/.test(n),detailChecked:false,publishedAt:Number.isNaN(published.valueOf())?'':published.toISOString(),logo:kariyerLogo(img,source),minHints:scoreHints(rssField(block,'description'))});
  }
  if(matches.length&&!valid)throw Error('RSS kayıtları tanınmadı');
  return [...found.values()].sort((a,b)=>(b.publishedAt||'').localeCompare(a.publishedAt||'')).slice(0,100);
@@ -133,4 +161,4 @@ async function scanAll(fetcher=fetch){
  const scans=await Promise.all(SOURCES.map(s=>scanSource(s,fetcher)));
  return {fetchedAt:new Date().toISOString(),snapshot:false,items:scans.flatMap(s=>s.items),sources:scans.map(({items,...s})=>s)};
 }
-export {SOURCES,SNAPSHOT,anchorList,makeItem,explicitDeadline,scanAll,allowedUrl,kariyerRss};
+export {SOURCES,SNAPSHOT,anchorList,makeItem,explicitDeadline,scanAll,allowedUrl,kariyerRss,scoreHints,officialGuideDocs};

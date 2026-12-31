@@ -31,3 +31,14 @@ Testler ÖSYM ve Kariyer Kapısı kaynak ayrıştırma, güvenli URL, hata yöne
 ## Güvenlik
 
 RLS ve tablo yetkileri, doğrudan anon/authenticated erişimini kapatır. Edge Function GET ve OPTIONS dışında yöntem kabul etmez. Kişisel kayıtlar bir sunucuya aktarılmaz; JSON dışa/içe aktarma ile taşınabilir.
+
+## Uygunluk değerlendirmesi
+
+Profilde P94 ve P93 puanları ve sınav yılları ayrı tutulur. Eğitim düzeyi, geçerli KPSS puanı/yılı, ilgili kadroya ait asgari eşik, son başvuru tarihi ve kullanıcının doğruladığı özel şartlar birlikte değerlendirilir. Şehir ve kadro tercihleri yalnızca sıralamayı iyileştirir; başvuru koşulu değildir.
+
+- **Girilen koşullarla uyumlu:** kişisel takip kaydında gerekli bilgiler tamamlanmış, açık tarih, puan kuralı ve tüm özel koşullar doğrulanmış.
+- **Ön incelemeye uygun:** eğitim ve puan bilgisi eşleşiyor ancak kesin değerlendirme için koşullar eksik.
+- **Bilgi eksik:** eğitim/puan/dönem bilgisi doğrulanamıyor.
+- **Uyumsuz / süre doldu:** kişisel kayıttaki bilinen şart karşılanmıyor veya doğrulanmış son tarih geçmiş.
+
+Canlı kaynak metnindeki puan eşikleri sadece ipucu olarak kullanılır: bir duyuru birden fazla kadro içerebilir. ÖSYM tarafından yayımlanan ilgili kadro tablosu, genel kılavuz ve nitelik kodu PDF bağlantıları bulunursa kartta açılır. PDF tablolarının kadro/nitelik ve puan alanları otomatik çıkarılmaz. Kullanıcı tek kadroyu kaydederek şartları karşılıyor/karşılamıyor/kontrol edilmedi olarak işaretleyebilir; kayıt düzenlenirse son onay yenilenir. Bu bir atama olasılığı modeli değildir.

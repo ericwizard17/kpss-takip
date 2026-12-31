@@ -30,3 +30,11 @@ test('partial source failure is represented, not mistaken for zero active vacanc
  assert.equal(r.sources.find(s=>s.id==='osym').status,'ok');
  assert.deepEqual(r.items[0].levels,['high','assoc']);assert.equal(r.items[0].deadline,'2027-01-07');
 });
+
+test('explicit score hints and trusted PDF links remain non-definitive and scoped',async()=>{
+ const {scoreHints,officialGuideDocs}=await import('../supabase/functions/kpss-listings/sources.mjs');
+ assert.deepEqual(scoreHints('KPSS P94 puan türünden en az 68,40 puan. P93 puanından asgari 70 puan.'),{high:68.4,assoc:70});
+ assert.deepEqual(scoreHints('P94 en az 60 puan. P94 en az 70 puan. KPSS en az 50 puan.'),{});
+ const docs=officialGuideDocs('<a href="https://dokuman.osym.gov.tr/web/test/t1.pdf">TABLO-1 Ortaöğretim Mezunları</a><a href="https://dokuman.osym.gov.tr/web/test/t2.pdf">TABLO-2 Ön Lisans Mezunları</a><a href="https://attacker.example/web/test/n.pdf">Aranan nitelikler</a><a href="https://dokuman.osym.gov.tr/web/test/g.pdf">Genel Bilgiler</a>','https://www.osym.gov.tr/');
+ assert.deepEqual(Object.keys(docs).sort(),['assoc','general','high']);
+});

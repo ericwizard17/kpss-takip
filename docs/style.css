@@ -35,3 +35,31 @@ dialog{width:min(680px,calc(100% - 26px));max-height:90vh;max-height:90dvh;backg
 @media(max-width:560px){main{padding:16px 12px 8px}.sidebar{position:static}.page-header{gap:11px;margin-bottom:15px}.breadcrumb{font-size:12px}.page-heading h1{font-size:31px}.page-heading p{font-size:14px}.header-actions{width:100%;justify-content:stretch}.header-actions button{flex:1;font-size:13px;min-height:42px}.profile-grid{gap:9px}.profile-grid label{font-size:12px}.profile-grid input,.profile-grid select{font-size:14px;padding:10px;min-height:42px}.profile-grid select{padding-right:25px}.score-field input{font-size:17px}.local-label{font-size:10px;padding:5px 7px}.stats{grid-template-columns:1fr 1fr}.stat-top{gap:8px}.stat strong{font-size:31px}.stat-caption{font-size:11px}.section-kicker>span{font-size:12px}.board{margin-top:13px}.board-title{gap:9px}.board-title p{font-size:13px}.board-title .primary,.board-title .secondary{padding:9px 10px;font-size:13px}.live-controls,.filters{gap:9px}.live-controls .search-label{grid-column:1/-1}.live-controls label:last-child{grid-column:1/-1}.filter-bar input,.filter-bar select{font-size:13px}.live-list{grid-template-columns:1fr}.live-card{padding:14px}.live-card-actions{gap:8px}.job{grid-template-columns:1fr;padding:14px;gap:11px}.job-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;text-align:left;border-top:1px solid var(--border);padding-top:10px}.job-icon{width:38px;height:38px}.job-main{gap:10px}.job h3{font-size:16px}.backup-buttons{gap:4px;max-width:120px}.backup-buttons button{width:100%;min-height:33px;padding:7px!important;font-size:12px!important}.types-grid{grid-template-columns:1fr}.form-grid,.detail-grid{grid-template-columns:1fr}.dialog-head h2{font-size:20px}dialog{padding:17px}.loading-card:nth-child(2){display:none}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:0.01ms!important;transition-duration:0.01ms!important;scroll-behavior:auto!important}}
 .kariyer-feed-head{grid-column:1/-1;display:flex;align-items:center;gap:17px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 17px;min-width:0;margin-top:4px}.kariyer-feed-head>img{display:block;width:116px;height:auto;max-height:55px;object-fit:contain;background:#fff;padding:5px;border-radius:6px;flex-shrink:0}.kariyer-feed-head h3{font-size:17px;margin:0 0 4px}.kariyer-feed-head p{font-size:12px;color:var(--muted);margin:0;line-height:1.45}.kariyer-card{min-height:280px}.kariyer-org{display:flex;align-items:center;gap:10px;min-height:48px;margin:10px 0;color:var(--text);font-size:16px;line-height:1.3}.kariyer-org>img{width:44px;height:44px;object-fit:contain;background:#fff;padding:4px;border-radius:5px;flex-shrink:0}.kariyer-card h3{font-size:16px;font-weight:500;line-height:1.45}.kariyer-card .rss-deadline{font-size:13px!important;font-weight:700;margin-top:10px!important;color:var(--text)!important}.more-listings{display:block;margin:14px auto 0;padding:10px 18px}.more-listings.hidden{display:none}@media(max-width:560px){.kariyer-feed-head{gap:10px;padding:12px}.kariyer-feed-head>img{width:100px}.kariyer-feed-head h3{font-size:15px}.kariyer-card{min-height:240px}}
+
+/* Eligibility summary and explainable checks */
+.pill.review{background:var(--amber-bg);color:var(--amber)}
+.match-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.match-overview>div{border:1px solid var(--border);background:var(--surface-soft);border-radius:10px;padding:12px;min-width:0}
+.match-overview strong{display:inline-block;font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums;margin-left:7px}
+.match-overview small{display:block;color:var(--muted);font-size:12px;font-weight:650;line-height:1.35;margin-top:4px;overflow-wrap:anywhere}
+.match-dot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:4px;background:var(--subtle)}
+.match-dot.fit{background:var(--green)}.match-dot.review{background:var(--amber)}.match-dot.no{background:var(--red)}
+.live-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+.live-card .assessment-brief{margin:11px 0 7px;color:var(--ink);font-size:13px;font-weight:500;line-height:1.5}
+.live-assessment{margin:8px 0 0;min-width:0}
+.live-assessment summary{font-size:13px;color:var(--accent-text);font-weight:700;cursor:pointer;padding:8px 0}
+.assessment{background:var(--surface-soft);border:1px solid var(--border);border-radius:9px;padding:11px 12px;margin:6px 0;min-width:0}
+.assessment ul{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.assessment li{display:flex;gap:8px;align-items:baseline;font-size:13px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.assessment li>span{display:inline-grid;place-items:center;flex:0 0 19px;height:19px;border-radius:50%;font-weight:800;font-size:12px}
+.check-pass>span{background:var(--green-bg);color:var(--green)}.check-warn>span{background:var(--amber-bg);color:var(--amber)}.check-fail>span{background:var(--red-bg);color:var(--red)}
+.assessment .pref-match{color:var(--accent-text);font-weight:600;font-size:12px;margin:10px 0 0;padding-top:8px;border-top:1px solid var(--border)}
+.guide-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.guide-links a{color:var(--accent-text);font-weight:650;font-size:12px;text-decoration:none;border:1px solid var(--border);padding:5px 8px;border-radius:6px;background:var(--surface-soft)}
+.guide-links a:hover{text-decoration:underline}
+.requirement-state{display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,42%);align-items:center}
+.requirement-state span{overflow-wrap:anywhere}.requirement-state select{font-size:13px;min-height:38px;padding:8px 24px 8px 8px}
+.confirm-requirements{background:var(--surface-soft);font-weight:600;font-size:13px}
+.confirm-requirements:has(input:checked){border-color:var(--accent);background:var(--accent-light)}
+@media(max-width:1180px){.live-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.match-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.match-overview{gap:8px}.match-overview>div{padding:10px}.match-overview strong{font-size:22px}.live-controls label:last-child{grid-column:1/-1}.requirement-state{grid-template-columns:1fr}.requirement-state select{width:100%}}
